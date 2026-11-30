@@ -11,7 +11,11 @@
 // functions throw an error and the screen says how to start it.
 
 // Where the backend runs (see "How to run" in README.md)
-const API_URL = "http://localhost:8000";
+//const API_URL = "http://localhost:8000";
+const API_URL = (
+    import.meta.env.VITE_API_URL ||
+    "http://localhost:8000"
+).replace(/\/$/, "");
 
 // Fetch one backend URL and return its JSON.
 // Throws an Error with a readable message if something goes wrong.
