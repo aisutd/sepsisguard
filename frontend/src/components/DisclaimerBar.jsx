@@ -7,8 +7,11 @@ import { BANNER } from "../disclaimers";
 function DisclaimerBar({ onDetails }) {
   return (
     <div className="disclaimer" role="note">
-      {BANNER}{" "}
-      <button className="disclaimer-link" onClick={onDetails}>Details</button>
+      <span className="disclaimer-icon" aria-hidden="true">!</span>
+      <span className="disclaimer-text">{BANNER}</span>
+      <button className="disclaimer-link" onClick={onDetails}>
+        Data and safety details →
+      </button>
     </div>
   );
 }

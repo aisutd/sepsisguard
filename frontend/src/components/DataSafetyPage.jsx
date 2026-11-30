@@ -29,14 +29,10 @@ function DataSafetyPage() {
 
   return (
     <>
-      <div className="title-row">
-        <h1>Data and safety</h1>
-        <p className="muted">What the screens show, where it comes from, and what it can't tell you.</p>
-      </div>
 
       <div className="safety-grid">
         <section className="panel">
-          <h2>What this is</h2>
+          <h2><span className="h2-icon" aria-hidden="true">i</span>What This Is</h2>
           <p>
             A research system built on historical ICU data from two hospitals (the PhysioNet 2019
             sepsis challenge). It is not for clinical use and has not been tested in a live ICU.
@@ -48,7 +44,7 @@ function DataSafetyPage() {
         </section>
 
         <section className="panel">
-          <h2>Scores</h2>
+          <h2><span className="h2-icon" aria-hidden="true">◆</span>Scores</h2>
           <p>
             Scores come from our main model (a Temporal Fusion Transformer). They rank patients:
             a higher score means higher risk than other patients, not a chance of getting sepsis.
@@ -61,7 +57,7 @@ function DataSafetyPage() {
         </section>
 
         <section className="panel">
-          <h2>Alerts</h2>
+          <h2><span className="h2-icon" aria-hidden="true">!</span>Alerts</h2>
           <p>
             Each window has its own alert threshold, set so that 10% of patients without sepsis
             get an alert from it. All three together alert on about 1 in 7 patients without
@@ -70,7 +66,7 @@ function DataSafetyPage() {
         </section>
 
         <section className="panel">
-          <h2>Sepsis onset</h2>
+          <h2><span className="h2-icon" aria-hidden="true">◷</span>Sepsis Onset</h2>
           <p>
             The onset marker is the hour sepsis was recorded in the dataset (the challenge marks
             patients 6 hours before onset, so onset = first marked hour + 6). It was decided
@@ -80,7 +76,7 @@ function DataSafetyPage() {
         </section>
 
         <section className="panel">
-          <h2>Reasons</h2>
+          <h2><span className="h2-icon" aria-hidden="true">≡</span>Reasons</h2>
           <p>
             Reasons come from our baseline model (XGBoost, 12-hour window), which is easier to
             explain than the main model. Each bar shows how much one measurement pushed this
@@ -93,7 +89,7 @@ function DataSafetyPage() {
         </section>
 
         <section className="panel">
-          <h2>Summaries</h2>
+          <h2><span className="h2-icon" aria-hidden="true">✎</span>Summaries</h2>
           <p>
             An AI model rewrites the reasons as a sentence. A checker then makes sure it names
             only the patient's top 5 reasons, with the right direction and values. If it fails,
@@ -106,7 +102,7 @@ function DataSafetyPage() {
         </section>
 
         <section className="panel">
-          <h2>Missing measurements</h2>
+          <h2><span className="h2-icon" aria-hidden="true">…</span>Missing Measurements</h2>
           <p>
             Not every measurement is taken every hour. "22 of 35 measurements were missing and
             estimated" means 22 values were blank at that hour and were filled in with the 
@@ -116,7 +112,7 @@ function DataSafetyPage() {
         </section>
 
         <section className="panel">
-          <h2>The 8 patients</h2>
+          <h2><span className="h2-icon" aria-hidden="true">8</span>The 8 Patients</h2>
           <p>
             Case studies picked by a fixed rule before looking at any model output: 4 who developed
             sepsis and 4 who didn't, drawn at random. In the full test set about 6 in 100 patients

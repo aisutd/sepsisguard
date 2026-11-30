@@ -1,5 +1,5 @@
 import AlertBadge from "./AlertBadge";
-import { meterFill, thresholdText } from "../alertLevels";
+import { levelClass, meterFill, thresholdText } from "../alertLevels";
 import { SCORES_NOTE } from "../disclaimers";
 
 // Arnav's TFT risk panel ("Sepsis risk by horizon" in the Figma design).
@@ -25,7 +25,7 @@ function RiskScore({ scores, alert }) {
   if (!scores?.available) {
     return (
       <section className="panel">
-        <h2>Sepsis risk by horizon</h2>
+        <h2>Sepsis Risk by Horizon</h2>
         <p className="muted">{scores?.message ?? "Scores not available."}</p>
       </section>
     );
@@ -34,12 +34,12 @@ function RiskScore({ scores, alert }) {
   return (
     <section className="panel">
       <div className="panel-head">
-        <h2>Sepsis risk by horizon</h2>
+        <h2>Sepsis Risk by Horizon</h2>
         <span className="muted small">Main model</span>
       </div>
 
       <div className="horizon-row">
-                {HORIZONS.map(({ key, label, level }) => {
+        {HORIZONS.map(({ key, label, level }) => {
           const score = scores.at_snapshot[key];
           const cutoff = alert?.cutoffs?.[key];
           // How many times its threshold the score is (1 = at the threshold)
@@ -47,7 +47,7 @@ function RiskScore({ scores, alert }) {
           const above = ratio !== null && ratio >= 1;
 
           return (
-            <div key={key} className="horizon-card">
+            <div key={key} className={`horizon-card${above ? ` level-${levelClass(level)}` : ""}`}>
               <div className="horizon-top">
                 <span className="horizon-label">{label}</span>
                 {above ? <AlertBadge level={level} /> : <span className="badge badge-none">Below</span>}
@@ -67,7 +67,6 @@ function RiskScore({ scores, alert }) {
         })}
 
       </div>
-            {/* Arnav's caveats, kept word for word from his original panel. */}
       {/* One short line; Arnav's full caveats are on Data and safety */}
       <p className="panel-foot">{SCORES_NOTE}</p>
 

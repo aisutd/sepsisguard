@@ -13,7 +13,7 @@ function ShapChart({ reasons }) {
   if (!reasons?.available) {
     return (
       <section className="panel">
-        <h2>Why this score</h2>
+        <h2>Why This Score</h2>
         <p className="muted">{reasons?.message ?? "Reasons not available."}</p>
       </section>
     );
@@ -26,33 +26,38 @@ function ShapChart({ reasons }) {
   return (
     <section className="panel">
       <div className="panel-head">
-        <h2>Why this score</h2>
+        <h2>Why This Score</h2>
         <div className="legend small">
-          <span><span className="swatch raises" />Raises risk</span>
           <span><span className="swatch lowers" />Lowers risk</span>
+          <span><span className="swatch raises" />Raises risk</span>
         </div>
       </div>
 
-      {features.map((f) => {
-        const raises = f.shap_value > 0;
-        return (
-          <div key={f.feature_name} className="reason">
-            <div className="reason-top">
-              {/* Plain name on screen; hovering shows the original column code */}
-              <span title={f.feature_name}>
-                {featureLabel(f.feature_name)}
-                {f.value != null && <span className="muted small"> {f.value}</span>}
-              </span>
-
-              <span className="mono">{raises ? "+" : ""}{f.shap_value.toFixed(4)}</span>
+      {/* Diverging bars from a centre line: right = raises risk, left = lowers it.
+          Each bar is scaled to the biggest effect. */}
+      <div className="reasons">
+        {features.map((f) => {
+          const raises = f.shap_value > 0;
+          const width = (Math.abs(f.shap_value) / biggest) * 50;   // % of the full track
+          return (
+            <div key={f.feature_name} className="reason">
+              <div className="reason-top">
+                {/* Plain name on screen; hovering shows the original column code */}
+                <span className="reason-name" title={f.feature_name}>
+                  {featureLabel(f.feature_name)}
+                  {f.value != null && <span className="reason-value"> {f.value}</span>}
+                </span>
+                <span className="reason-shap mono">{raises ? "+" : "−"}{Math.abs(f.shap_value).toFixed(3)}</span>
+              </div>
+              <div className="reason-track" aria-hidden="true">
+                <div className={`reason-fill ${raises ? "raises" : "lowers"}`}
+                     style={raises ? { left: "50%", width: `${width}%` } : { right: "50%", width: `${width}%` }} />
+                <div className="reason-axis" />
+              </div>
             </div>
-            <div className="reason-bar">
-              <div className={`reason-fill ${raises ? "raises" : "lowers"}`}
-                   style={{ width: `${(Math.abs(f.shap_value) / biggest) * 100}%` }} />
-            </div>
-          </div>
-        );
-      })}
+          );
+        })}
+      </div>
 
       {/* One label; the XGBoost / SHAP explanation is on Data and safety */}
       <p className="panel-foot">{REASONS_NOTE}</p>

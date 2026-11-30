@@ -12,9 +12,10 @@ const LEVEL_CLASS = {
   "No alert": "none",
 };
 
-// Class for a level. Anything unexpected (e.g. "not available") is grey.
+// Class for a level. Anything else (e.g. "Not scored yet") is grey, so it
+// isn't mistaken for the green "No alert".
 export function levelClass(level) {
-  return LEVEL_CLASS[level] ?? "none";
+  return LEVEL_CLASS[level] ?? "unknown";
 }
 
 // Sort patients most serious first. Unknown levels go last.

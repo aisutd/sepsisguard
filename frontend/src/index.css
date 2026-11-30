@@ -1,38 +1,72 @@
-/* Design tokens from the Figma file "SepsisGuard App Prototype".
-   Components use these names instead of raw colors, so a color is changed
-   in one place. Figma variable names are in the comments. */
+/* Design tokens. Components use these names instead of raw colors, so a color
+   is changed in one place.
+
+   Look: a navy "monitor" sidebar, white cards on a cool grey page, a teal
+   accent, and one sans-serif (Plus Jakarta Sans) for everything.
+
+   Color jobs are kept apart (dataviz rules):
+     - alert levels (status) are red / orange / amber / green and only ever
+       mean an alert level, always shown with the level written out
+     - the three prediction windows (6h / 12h / 24h) are chart series and use
+       a separate blue / orange / aqua set, plus a different dash each
+     - reasons use orange (raises risk) vs blue (lowers risk) */
 :root {
   /* Page */
-  --bg: #f6f7f9;        /* Figma: bg */
-  --surface: #ffffff;   /* Figma: white */
-  --border: #e2e5ea;    /* Figma: line */
-  --text: #14171f;      /* Figma: ink */
-  --text-2: #3a3f4b;    /* Figma: ink2 */
-  --muted: #5b6170;     /* Figma: muted (SummaryCard also uses this name) */
-  --track: #f1f3f6;     /* Figma: track, the empty part of a bar */
-  --blue: #1f4fd1;      /* Figma: blue, buttons and the score line */
-  --green: #1e7a5f;     /* Figma: green, "API connected" dot */
+  --bg: #f2f5f9;
+  --surface: #ffffff;
+  --surface-2: #f7f9fc;   /* light fill inside cards */
+  --border: #e3e8ef;
+  --border-strong: #cfd7e2;
+  --text: #0e1b2c;        /* primary ink */
+  --text-2: #3d4b5e;      /* secondary ink */
+  --muted: #677487;       /* labels, axes */
+  --text-muted: #a3adbb;  /* zero counts, quiet figures */
+  --track: #e9eef4;       /* the empty part of a bar */
+  --grid: #e6eaf0;        /* chart gridlines: solid hairlines */
 
-  /* Reasons bars */
-  --raises: #b45309;    /* Figma: orange, the feature raises risk */
-  --lowers: #9db4ee;    /* Figma: lblue, the feature lowers risk */
+  /* Brand */
+  --accent: #0d7a83;      /* teal: primary buttons, links, focus */
+  --accent-strong: #09626a;
+  --accent-soft: #e4f4f4;
+  --blue: var(--accent);  /* older name, kept so nothing breaks */
 
-  /* Alert levels: text color and background color for each.
-     Figma had 3 levels; the backend has 4, so two colors were added. */
-  --urgent-fg: #9b1c12;   --urgent-bg: #fde8e6;   /* Figma: hiFg / hiBg */
-  --high-fg: #8a4a06;     --high-bg: #fef0dc;     /* Figma: moFg / moBg */
-  --elevated-fg: #6b5800; --elevated-bg: #fbf3cc; /* added: yellow */
-  --none-fg: #5b6170;     --none-bg: #f1f3f6;     /* added: grey, so "No alert" doesn't read as "safe" */
+  /* Navigation sidebar */
+  --navy: #0c1a2e;
+  --navy-2: #16273f;      /* active item */
+  --nav-text: #a9b6c8;
+  --nav-muted: #6c7d95;
+  --teal: #4fd1c5;        /* "Guard" in the logo, live dot */
+
+  /* Chart series: the three prediction windows (validated: CVD-safe set) */
+  --series-6h: #2a78d6;   /* blue, solid line */
+  --series-12h: #eb6834;  /* orange, dashed line */
+  --series-24h: #1baf7a;  /* aqua, dotted line */
+  --spark: #2a78d6;       /* Ward sparklines */
+
+  /* Reasons: polarity */
+  --raises: #eb6834;      /* the feature raises risk (warm) */
+  --lowers: #2a78d6;      /* the feature lowers risk (cool) */
+
+  /* Alert levels (status): text color, background, and a solid accent */
+  --urgent-fg: #b42318;   --urgent-bg: #fdeceb;   --urgent-solid: #d92d20;
+  --high-fg: #b54708;     --high-bg: #fef1e2;     --high-solid: #f08c1a;
+  --elevated-fg: #876500; --elevated-bg: #fcf5d5; --elevated-solid: #e0b100;
+  --none-fg: #157a3a;     --none-bg: #e7f5ec;     --none-solid: #23a157;   /* green */
+  --green: var(--none-solid);
 
   --space: 16px;
-  --radius: 10px;
-  --font: "Inter", "Segoe UI", system-ui, sans-serif;
-  --mono: "JetBrains Mono", Consolas, monospace;
+  --radius: 14px;
+  --shadow: 0 1px 2px rgba(14, 27, 44, 0.04), 0 4px 16px rgba(14, 27, 44, 0.05);
+  --shadow-hover: 0 2px 4px rgba(14, 27, 44, 0.05), 0 10px 28px rgba(14, 27, 44, 0.1);
+  --font: "Plus Jakarta Sans", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --mono: var(--font);    /* one font everywhere; digits line up via tabular-nums */
 
   font-family: var(--font);
-  font-size: 17px; /* large enough to read on a projector */
+  font-size: 16px; /* large enough to read on a projector at 100% zoom */
+  line-height: 1.55;
   color: var(--text);
   background: var(--bg);
+  -webkit-font-smoothing: antialiased;
 }
 
 * {
@@ -41,15 +75,21 @@
 
 body {
   margin: 0;
+  background: var(--bg);
 }
 
 /* Buttons use the page font instead of the browser default */
-button {
+button, select, input {
   font: inherit;
-  cursor: pointer;
 }
+button { cursor: pointer; }
 
-/* IDs and numbers use the monospace font, as in the design */
+/* IDs and numbers in columns: same font, equal-width digits so they line up */
 .mono {
   font-family: var(--mono);
+  font-variant-numeric: tabular-nums;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * { animation: none !important; transition: none !important; }
 }
