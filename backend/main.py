@@ -1,6 +1,7 @@
 import json
 import sys
 from pathlib import Path
+import os
 
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
@@ -15,9 +16,25 @@ app = FastAPI(title="SepsisGuard backend")
 # CORS: a browser blocks a page on one address (the React dashboard, port 5173)
 # from calling a server on another address (this backend, port 8000) unless the
 # server says it's allowed. This allows the dashboard.
+# app.add_middleware(
+#     CORSMiddleware,
+#     allow_origins=["http://localhost:5173", "http://127.0.0.1:5173"],
+#     allow_methods=["*"],
+#     allow_headers=["*"],
+# )
+origins = [
+    "http://localhost:5173",
+    "http://127.0.0.1:5173",
+]
+
+frontend_origin = os.getenv("FRONTEND_ORIGIN")
+
+if frontend_origin:
+    origins.append(frontend_origin.rstrip("/"))
+
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:5173", "http://127.0.0.1:5173"],
+    allow_origins=origins,
     allow_methods=["*"],
     allow_headers=["*"],
 )
