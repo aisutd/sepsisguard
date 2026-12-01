@@ -48,17 +48,11 @@ function SummaryCard({ selectedPatient = null }) {
 
   return (
     <section className="panel" style={{ display: "flex", flexDirection: "column", gap: "10px" }}>
-      <h2 style={{ margin: 0 }}>
-        Prediction summary
-        {record && (
-          <span style={{ fontWeight: "normal", color: "var(--muted)" }}>
-            {" "}· {record.patient_id} · ICU hour {record.icu_hour}
-          </span>
-        )}
-      </h2>
+      {/* The patient and hour are already in the patient card above */}
+      <h2 style={{ margin: 0 }}>Prediction Summary</h2>
 
       {error && <p className="placeholder">Could not load the summaries.</p>}
-      {!error && !demo && <p className="placeholder">Loading summaries...</p>}
+      {!error && !demo && <p className="placeholder">Loading summaries…</p>}
       {demo && !record && (
         <p className="placeholder">No summary for {selectedId}. Summaries exist for the 8 demo patients only.</p>
       )}
@@ -77,9 +71,9 @@ function SummaryBody({ record }) {
   const tone = record.verified ? PASS : FALLBACK;
   const chip = {
     alignSelf: "flex-start",
-    fontSize: "0.75rem",
+    fontSize: "0.85rem",
     fontWeight: 600,
-    padding: "2px 8px",
+    padding: "3px 10px",
     borderRadius: "999px",
     color: tone.color,
     background: tone.background,
@@ -89,7 +83,7 @@ function SummaryBody({ record }) {
   return (
     <>
       {/* Template text when the AI rewrite failed */}
-      <p style={{ lineHeight: 1.6, margin: 0 }}>
+      <p style={{ lineHeight: 1.65, margin: 0 }}>
         {record.verified ? record.summary : record.fallback_summary}
       </p>
 
@@ -97,7 +91,7 @@ function SummaryBody({ record }) {
         <span style={chip}>✓ Verified AI summary</span>
       ) : (
         // The chip itself is the click target; the reason opens below it
-        <details style={{ fontSize: "0.85rem", lineHeight: 1.5 }}>
+        <details style={{ fontSize: "0.9rem", lineHeight: 1.55 }}>
           <summary style={{ ...chip, display: "inline-block", cursor: "pointer", listStyle: "none" }}>
             ✓ Checked template used · why?
           </summary>
@@ -111,7 +105,7 @@ function SummaryBody({ record }) {
           >
             The AI rewrite was rejected: {record.failure_reason}
             <div style={{ color: "var(--muted)", marginTop: "0.3rem" }}>
-              Rejected text: "{record.summary}"
+              Rejected text: “{record.summary}”
             </div>
           </div>
         </details>

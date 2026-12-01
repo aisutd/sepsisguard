@@ -22,9 +22,9 @@ import { ONSET_NOTE } from "../disclaimers";
 // The y axis is fixed for the whole stay, so it doesn't jump while the clock runs.
 
 const HORIZONS = [
-  { key: "6h", name: "6 hour", cls: "h6" },
-  { key: "12h", name: "12 hour", cls: "h12" },
-  { key: "24h", name: "24 hour", cls: "h24" },
+  { key: "6h", name: "6-hour window", cls: "h6" },
+  { key: "12h", name: "12-hour window", cls: "h12" },
+  { key: "24h", name: "24-hour window", cls: "h24" },
 ];
 
 // Ribbon color class for each level (App.css)
@@ -33,7 +33,7 @@ const LEVEL_FILL = { "Urgent": "urgent", "High risk": "high", "Elevated risk": "
 // Drawing area in SVG units. The SVG stretches to the panel's width.
 const W = 1000;
 const H = 200;
-const PAD = { left: 44, right: 16, top: 38 };  // top leaves room for 2 rows of marker labels
+const PAD = { left: 48, right: 52, top: 40 };  // right leaves room for the end labels  // top leaves room for 2 rows of marker labels
 const PLOT_BOTTOM = H - 46;                     // bottom of the lines area
 const RIBBON_Y = PLOT_BOTTOM + 8;               // level ribbon under the lines
 const RIBBON_H = 10;
@@ -42,7 +42,7 @@ const AXIS_Y = H - 8;                           // x axis labels
 function RiskHistoryChart({ scores, alert, hour, onsetHour = null, stayEnd = null, noSepsis = false, onHowToRead }) {
   const [hoverHour, setHoverHour] = useState(null);
 
-  const title = "Risk over this patient's stay";
+  const title = "Risk Over This Patient’s Stay";
   const history = scores?.available ? scores.history : [];
   const cutoffs = alert?.cutoffs;
 
@@ -91,6 +91,18 @@ function RiskHistoryChart({ scores, alert, hour, onsetHour = null, stayEnd = nul
     setHoverHour(Math.round(xMin + ((svgX - PAD.left) / plotW) * (xMax - xMin)));
   }
 
+  // Direct labels at each line's end ("6h", "12h", "24h"). Lines that end too
+  // close together aren't nudged apart: the lower ones keep a label, the rest
+  // rely on the legend and the tooltip.
+  const endLabels = [];
+  if (last) {
+    HORIZONS.map(({ key, cls }) => ({ key, cls, y: sy(ratio(last, key)) }))
+      .sort((a, b) => a.y - b.y)
+      .forEach((l) => {
+        if (endLabels.every((k) => Math.abs(k.y - l.y) >= 16)) endLabels.push(l);
+      });
+  }
+
   // Keep the tooltip inside the panel near the edges
   const tipPos = hovered ? sx(hovered.icu_hour) / W : 0;
   const tipEdge = tipPos > 0.8 ? " right-edge" : tipPos < 0.2 ? " left-edge" : "";
@@ -110,7 +122,7 @@ function RiskHistoryChart({ scores, alert, hour, onsetHour = null, stayEnd = nul
 
           ))}
           <span><span className="legend-line cutoff" />1× alert threshold</span>
-          <button className="link-btn" onClick={onHowToRead}>How to read this</button>
+          <button className="link-btn" onClick={onHowToRead}>How to Read This</button>
 
         </div>
       </div>
@@ -120,9 +132,15 @@ function RiskHistoryChart({ scores, alert, hour, onsetHour = null, stayEnd = nul
              aria-label={`Risk from ICU hour ${xMin} to ${Math.min(hour, xMax)}, each score divided by its cutoff`}
              onMouseMove={handleMove} onMouseLeave={() => setHoverHour(null)}>
 
+          {/* Gridlines: solid hairlines at 0, the middle and the top */}
+          {[0, yMax / 2, yMax].map((v) => (
+            <line key={v} className="grid" x1={PAD.left} x2={W - PAD.right} y1={sy(v)} y2={sy(v)} />
+          ))}
+
           {/* y axis: bottom and top values */}
           <text className="axis" x={PAD.left - 6} y={sy(0) + 4} textAnchor="end">0×</text>
-          <text className="axis" x={PAD.left - 6} y={sy(yMax) + 10} textAnchor="end">{yMax.toFixed(1)}×</text>
+          <text className="axis" x={PAD.left - 6} y={sy(yMax) + 5} textAnchor="end">{yMax.toFixed(1)}×</text>
+          <text className="axis" x={PAD.left - 6} y={sy(yMax / 2) + 5} textAnchor="end">{(yMax / 2).toFixed(1)}×</text>
 
           {/* Alert threshold: 1× for every horizon */}
           <line className="cutoff-line" x1={PAD.left} x2={W - PAD.right} y1={sy(1)} y2={sy(1)} />
@@ -135,6 +153,13 @@ function RiskHistoryChart({ scores, alert, hour, onsetHour = null, stayEnd = nul
               <polyline className={`risk-line ${cls}`}
                         points={visible.map((h) => `${sx(h.icu_hour)},${sy(ratio(h, key))}`).join(" ")} />
               {last && <circle className={`risk-dot ${cls}`} cx={sx(last.icu_hour)} cy={sy(ratio(last, key))} r="3" />}
+            </g>
+          ))}
+
+          {endLabels.map(({ key, cls, y }) => (
+            <g key={key} className="end-label">
+              <circle className={`risk-dot ${cls}`} cx={sx(last.icu_hour) + 14} cy={y} r="3" />
+              <text x={sx(last.icu_hour) + 21} y={y + 5}>{key}</text>
             </g>
           ))}
 
@@ -226,6 +251,14 @@ function RiskHistoryChart({ scores, alert, hour, onsetHour = null, stayEnd = nul
           </div>
         )}
       </div>
+      {/* Key for the colored strip under the lines (alert level each hour) */}
+      <div className="ribbon-key">
+        <span className="ribbon-key-title">Strip = alert level each hour</span>
+        {[["none", "No alert"], ["elevated", "Elevated risk"], ["high", "High risk"], ["urgent", "Urgent"]].map(([cls, name]) => (
+          <span key={cls}><span className={`ribbon-swatch ${cls}`} />{name}</span>
+        ))}
+      </div>
+
       {/* Short caveat, only while the onset marker is on screen */}
       {onsetShown && <p className="panel-foot">{ONSET_NOTE}</p>}
 

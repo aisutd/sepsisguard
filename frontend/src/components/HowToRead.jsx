@@ -1,3 +1,4 @@
+import { useEffect, useRef } from "react";
 import AlertBadge from "./AlertBadge";
 
 // "How to read this" popup, opened from the Ward and the risk chart.
@@ -14,6 +15,16 @@ const RULE = [
 ];
 
 function HowToRead({ cutoffs, onClose }) {
+  // Escape closes the popup; focus starts on the close button so keyboard
+  // users land inside the dialog
+  const closeRef = useRef(null);
+  useEffect(() => {
+    closeRef.current?.focus();
+    const onKey = (e) => { if (e.key === "Escape") onClose(); };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [onClose]);
+
   return (
     // Clicking the dark background closes the popup
     <div className="overlay" onClick={onClose}>
@@ -21,8 +32,8 @@ function HowToRead({ cutoffs, onClose }) {
       <div className="modal" role="dialog" aria-modal="true" aria-labelledby="howto-title"
            onClick={(e) => e.stopPropagation()}>
         <div className="panel-head">
-          <h2 id="howto-title">How to read this</h2>
-          <button className="btn-icon" onClick={onClose} aria-label="Close">✕</button>
+          <h2 id="howto-title">How to Read This</h2>
+          <button ref={closeRef} className="btn-icon" onClick={onClose} aria-label="Close">✕</button>
         </div>
 
         <p>
@@ -53,7 +64,7 @@ function HowToRead({ cutoffs, onClose }) {
           <strong>Scores</strong> show how high a patient ranks, not the chance of getting
           sepsis. Compare patients, not horizons.
         </p>
-        <button className="btn btn-primary" onClick={onClose}>Got it</button>
+        <button className="btn btn-primary" onClick={onClose}>Got It</button>
       </div>
     </div>
   );

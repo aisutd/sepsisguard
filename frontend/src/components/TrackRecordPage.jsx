@@ -31,20 +31,11 @@ const fmt = (n) => n.toLocaleString("en-US");
 function TrackRecordPage() {
   return (
     <>
-      <div className="title-row">
-        <h1>Track record</h1>
-        {/* 5,972 = test patients the main model could score (25+ hours in the ICU),
-            not the whole test set (8,067), so "about 6 in 100" is for this group */}
-        <p className="muted">
-          How the models did on {fmt(TEST_SET.patients)} past ICU patients who stayed at least
-          25 hours. The models never saw them while learning.
-        </p>
-
-      </div>
 
       {/* Headline numbers */}
       <div className="stat-row">
         <div className="stat-tile">
+          <div className="stat-label">Sepsis in the test set</div>
           <div className="stat-value">About {per100(TEST_SET.sepsis, TEST_SET.patients)} in 100</div>
           <p>
             patients developed sepsis ({TEST_SET.sepsis} of {fmt(TEST_SET.patients)}). The 8 on the
@@ -52,6 +43,7 @@ function TrackRecordPage() {
           </p>
         </div>
         <div className="stat-tile">
+          <div className="stat-label">Early warning</div>
           <div className="stat-value">About 1 in 2</div>
           <p>
             patients with sepsis got an alert at least 6 hours before onset
@@ -59,6 +51,7 @@ function TrackRecordPage() {
           </p>
         </div>
         <div className="stat-tile">
+          <div className="stat-label">False alarms</div>
           <div className="stat-value">About 1 in 7</div>
           <p>
             patients without sepsis got at least one alert during their stay
@@ -70,12 +63,18 @@ function TrackRecordPage() {
       {/* Model comparison */}
       <section className="panel">
         <div className="panel-head">
-          <h2>Our main model vs the baseline</h2>
-          <span className="muted small">Sepsis patients warned at least 6 hours ahead</span>
+          <div>
+            <h2>Our Main Model vs the Baseline</h2>
+            <p className="panel-sub">Sepsis patients warned at least 6 hours ahead</p>
+          </div>
+          <div className="legend small">
+            <span><span className="swatch main" />Main model</span>
+            <span><span className="swatch baseline" />Baseline model</span>
+          </div>
         </div>
         <table className="data-table">
           <thead>
-            <tr><th>Prediction window</th><th>Main model</th><th>Baseline model</th></tr>
+            <tr><th>Prediction window</th><th>Main model</th><th>Baseline model</th><th className="col-bars">Comparison (0–100%)</th></tr>
           </thead>
           <tbody>
             {COMPARISON.map((r) => (
@@ -83,6 +82,10 @@ function TrackRecordPage() {
                 <td>{r.horizon}</td>
                 <td>{r.main[1]}% <span className="muted small">({r.main[0]} of {TEST_SET.sepsis})</span></td>
                 <td>{r.baseline[1]}% <span className="muted small">({r.baseline[0]} of {TEST_SET.sepsis})</span></td>
+                <td className="col-bars" aria-hidden="true">
+                  <div className="compare-bar"><span className="main" style={{ width: `${r.main[1]}%` }} /></div>
+                  <div className="compare-bar"><span className="baseline" style={{ width: `${r.baseline[1]}%` }} /></div>
+                </td>
               </tr>
             ))}
           </tbody>
@@ -97,8 +100,10 @@ function TrackRecordPage() {
       {/* Per site */}
       <section className="panel">
         <div className="panel-head">
-          <h2>By hospital</h2>
-          <span className="muted small">Main model · sepsis patients warned at least 6 hours ahead</span>
+          <div>
+            <h2>By Hospital</h2>
+            <p className="panel-sub">Main model · sepsis patients warned at least 6 hours ahead</p>
+          </div>
         </div>
         <table className="data-table">
           <thead>
@@ -123,7 +128,7 @@ function TrackRecordPage() {
 
       {/* Caveats */}
       <section className="panel">
-        <h2>Read with care</h2>
+        <h2>Read With Care</h2>
         <ul className="caveats">
           <li>
             Only hours the main model could score are counted (after each patient's first 24 hours),

@@ -13,7 +13,7 @@
 import { useEffect, useState } from "react";
 
 import { getPatient, getPatients } from "./api";
-import { REPLAY_START, nextAlertHour, patientAt, useReplayClock } from "./replay";
+import { REPLAY_START, isAlert, nextAlertHour, patientAt, useReplayClock } from "./replay";
 
 import AppHeader from "./components/AppHeader";
 import DisclaimerBar from "./components/DisclaimerBar";
@@ -33,6 +33,7 @@ import PlaceholderPage from "./components/PlaceholderPage";
 import DataSafetyPage from "./components/DataSafetyPage";
 
 import { PAGES } from "./pages";
+import { levelClass } from "./alertLevels";
 
 import "./App.css";
 
@@ -64,6 +65,10 @@ function App() {
   const clock = useReplayClock(lastHour);
   // For "Jump to next alert": the next hour any patient starts alerting
   const nextAlert = nextAlertHour(histories, clock.hour);
+  // For the "Alerts" count in the left navigation
+  const alertCount = patients.filter(
+    (p) => isAlert(patientAt(histories[p.patient_id], clock.hour).level)
+  ).length;
 
   // Sidebar link clicked. Patient Review needs a patient: if none has been
   // picked yet, start with Bed 1.
@@ -144,19 +149,15 @@ function App() {
   if (page === "ward") {
     content = listStatus ?? (
       <>
-        <div className="title-row">
-          <h1>Ward</h1>
-          <p className="muted">
-            Eight case studies, chosen on purpose. Press Play to watch the ward change hour by hour.
-          </p>
-        </div>
         <PatientList patients={patients} histories={histories} cutoffs={cutoffs}
-                     hour={clock.hour} onSelect={openPatient} onHowToRead={() => setShowHowTo(true)}/>
+                     hour={clock.hour} end={clock.end} onSelect={openPatient}
+                     onHowToRead={() => setShowHowTo(true)}/>
       </>
     );
   } else if (page === "alerts") {
     content = listStatus ?? (
-      <AlertsPage patients={patients} histories={histories} hour={clock.hour} onSelect={openPatient} />
+      <AlertsPage patients={patients} histories={histories} cutoffs={cutoffs}
+                  hour={clock.hour} onSelect={openPatient} />
     );
   } else if (page === "review") {
     // The selected patient as they were at the clock's hour
@@ -190,13 +191,6 @@ function App() {
 
       body = (
         <>
-          {/* Onset and "no sepsis" notes appear only once the clock passes them */}
-          <RiskHistoryChart scores={detail.scores} alert={detail.alert} hour={clock.hour}
-                            onsetHour={detail.sepsis_onset_hour ?? null}
-                            stayEnd={detail.total_icu_hours}
-                            noSepsis={detail.outcome?.developed_sepsis === false} 
-                            onHowToRead={() => setShowHowTo(true)}/>
-
           <div className="card-row">
             <RiskScore scores={scoresNow} alert={detail.alert} />
             {atSnapshot ? (
@@ -206,51 +200,58 @@ function App() {
               </>
             ) : (
               <section className="panel snapshot-wait">
-                <h2>Reasons and summary</h2>
+                <h2>Reasons and Summary</h2>
                 <p className="muted">
                   These are worked out at ICU hour {snap}, this patient's snapshot. They appear
                   when the replay reaches that hour, so they always match the scores on screen.
                 </p>
-                <button className="btn" onClick={() => clock.goTo(snap)}>Go to hour {snap}</button>
+                <button className="btn" onClick={() => clock.goTo(snap)}>Go to Hour {snap}</button>
               </section>
             )}
           </div>
+
+          {/* Onset and "no sepsis" notes appear only once the clock passes them */}
+          <RiskHistoryChart scores={detail.scores} alert={detail.alert} hour={clock.hour}
+                            onsetHour={detail.sepsis_onset_hour ?? null}
+                            stayEnd={detail.total_icu_hours}
+                            noSepsis={detail.outcome?.developed_sepsis === false}
+                            onHowToRead={() => setShowHowTo(true)}/>
         </>
       );
     }
 
     // Patient Review, top to bottom:
-    //   1. strip: back to Ward, patient header, Previous / Next
-    //   2. chart across the full width
-    //   3. three compact cards (horizons, reasons, summary)
-    // The page is exactly one screen tall; the cards share the leftover
-    // height and scroll inside themselves if needed (see App.css).
+    //   1. Previous / Next, then the patient card (Patient N, ID, site, hour,
+    //      missing measurements). The left navigation leads back to the Ward.
+    //   2. three cards (horizons, reasons, summary), so the reasons and
+    //      summary are on screen without scrolling
+    //   3. the risk chart across the full width
+    // Cards grow to fit their content; nothing scrolls inside a card.
     content = (
       <div className="patient-main">
-        <div className="panel patient-strip">
-          <button className="link-btn" onClick={() => setPage("ward")}>‹ Ward</button>
-          {/* Header needs the patient's data; until then just show the ID */}
+        <div className="review-nav">
+          {/* Position in the bed order, e.g. "3 of 8" */}
+          {index !== -1 && (
+            <span className="muted">{index + 1} of {patients.length}</span>
+          )}
+          <button className="btn" disabled={index <= 0} onClick={() => goTo(-1)}
+                  aria-label="Previous patient">
+            ‹ Prev
+          </button>
+          <button className="btn" disabled={index === -1 || index >= patients.length - 1}
+                  onClick={() => goTo(1)} aria-label="Next patient">
+            Next ›
+          </button>
+        </div>
+        <section className={`panel patient-card level-${levelClass(now.level)}`}>
+          {/* Card needs the patient's data; until then just show the ID */}
           {detail ? (
-            <PatientHeader detail={detail} level={now.level}
+            <PatientHeader detail={detail} number={index + 1}
                            hour={Math.min(clock.hour, detail.snapshot_icu_hour)} />
           ) : (
-            <span className="strip-info mono">{selectedId}</span>
+            <h2 className="patient-name">{selectedId}</h2>
           )}
-          <div className="nav-buttons">
-            {/* Position in the bed order, e.g. "3 of 8" */}
-            {index !== -1 && (
-              <span className="muted small">{index + 1} of {patients.length}</span>
-            )}
-            <button className="btn btn-small" disabled={index <= 0} onClick={() => goTo(-1)}
-                    aria-label="Previous patient">
-              ‹ Prev
-            </button>
-            <button className="btn btn-small" disabled={index === -1 || index >= patients.length - 1}
-                    onClick={() => goTo(1)} aria-label="Next patient">
-              Next ›
-            </button>
-          </div>
-        </div>
+        </section>
         {body}
       </div>
     );
@@ -266,18 +267,21 @@ function App() {
   }
 
 
+  const currentPage = PAGES.find((p) => p.id === page);
+
   return (
     <div className="app">
-      <NavSidebar page={page} onNavigate={navigate} />
-      {/* fit-screen: on Patient Review the column is exactly one window tall */}
-      <div className={`app-main${page === "review" ? " fit-screen" : ""}`}>
-        <AppHeader title={PAGES.find((p) => p.id === page)?.label}>
+      {/* Keyboard users can jump past the navigation */}
+      <a className="skip-link" href="#main">Skip to Main Content</a>
+      <NavSidebar page={page} onNavigate={navigate} alertCount={alertCount} />
+      <div className="app-main">
+        <AppHeader title={currentPage?.label} description={currentPage?.description}>
           {CLOCK_PAGES.includes(page) && patients.length > 0 && (
             <ReplayBar clock={clock} nextAlert={nextAlert} />
           )}
         </AppHeader>
         <DisclaimerBar onDetails={() => setPage("safety")} />
-        <main className="page">{content}</main>
+        <main className="page" id="main" tabIndex={-1}>{content}</main>
       </div>
       {showHowTo && <HowToRead cutoffs={cutoffs} onClose={() => setShowHowTo(false)} />}
 
