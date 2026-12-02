@@ -10,7 +10,7 @@
 // Chart rules (dataviz): one series, so no legend; 2px line, a light wash
 // under it, a solid hairline at the threshold, an 8px end dot with a white ring.
 const W = 240;
-const H = 60;
+const H = 44;
 const PAD = 5;
 
 function Sparkline({ points, xMin, xMax, yMax, level }) {

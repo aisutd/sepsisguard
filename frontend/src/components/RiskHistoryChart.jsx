@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import AlertBadge from "./AlertBadge";
 import { REPLAY_START, isAlert } from "../replay";
 import { ONSET_NOTE } from "../disclaimers";
@@ -30,17 +30,35 @@ const HORIZONS = [
 // Ribbon color class for each level (App.css)
 const LEVEL_FILL = { "Urgent": "urgent", "High risk": "high", "Elevated risk": "elevated" };
 
-// Drawing area in SVG units. The SVG stretches to the panel's width.
-const W = 1000;
-const H = 200;
-const PAD = { left: 48, right: 52, top: 40 };  // right leaves room for the end labels  // top leaves room for 2 rows of marker labels
-const PLOT_BOTTOM = H - 46;                     // bottom of the lines area
-const RIBBON_Y = PLOT_BOTTOM + 8;               // level ribbon under the lines
+// Drawing area. The SVG fills the chart area of the card, and its drawing units are
+// that area's own pixels (measured below), so the chart grows with the card and the
+// text never stretches. Until the first measurement it uses 1000 x 260.
+const PAD = { left: 48, right: 52, top: 40 };  // right leaves room for the end labels, top for 2 rows of marker labels
 const RIBBON_H = 10;
-const AXIS_Y = H - 8;                           // x axis labels
 
 function RiskHistoryChart({ scores, alert, hour, onsetHour = null, stayEnd = null, noSepsis = false, onHowToRead }) {
   const [hoverHour, setHoverHour] = useState(null);
+
+  // Size of the chart area (it stretches to the height of the card beside it)
+  const chartRef = useRef(null);
+  const [size, setSize] = useState({ w: 1000, h: 260 });
+  useEffect(() => {
+    const el = chartRef.current;
+    if (!el || typeof ResizeObserver === "undefined") return undefined;
+    const ro = new ResizeObserver(() => {
+      const w = Math.round(el.clientWidth);
+      const h = Math.round(el.clientHeight);
+      if (w > 0 && h > 0) setSize((old) => (old.w === w && old.h === h ? old : { w, h }));
+    });
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [scores?.available]);
+
+  const W = size.w;
+  const H = size.h;
+  const PLOT_BOTTOM = H - 46;                     // bottom of the lines area
+  const RIBBON_Y = PLOT_BOTTOM + 8;               // level ribbon under the lines
+  const AXIS_Y = H - 8;                           // x axis labels
 
   const title = "Risk Over This Patient’s Stay";
   const history = scores?.available ? scores.history : [];
@@ -108,7 +126,7 @@ function RiskHistoryChart({ scores, alert, hour, onsetHour = null, stayEnd = nul
   const tipEdge = tipPos > 0.8 ? " right-edge" : tipPos < 0.2 ? " left-edge" : "";
 
   return (
-    <section className="panel">
+    <section className="panel risk-panel">
       <div className="panel-head">
         <h2>{title}</h2>
         <div className="legend small">
@@ -127,7 +145,7 @@ function RiskHistoryChart({ scores, alert, hour, onsetHour = null, stayEnd = nul
         </div>
       </div>
 
-      <div className="risk-chart">
+      <div className="risk-chart" ref={chartRef}>
         <svg viewBox={`0 0 ${W} ${H}`} className="chart" role="img"
              aria-label={`Risk from ICU hour ${xMin} to ${Math.min(hour, xMax)}, each score divided by its cutoff`}
              onMouseMove={handleMove} onMouseLeave={() => setHoverHour(null)}>

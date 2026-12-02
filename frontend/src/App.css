@@ -2,6 +2,12 @@
    variables in index.css. Text is never smaller than about 13px so it reads on
    a projector; cards grow to fit their content and never scroll inside. */
 
+/* ================= Overall size ================= */
+/* Renders the whole app at 90% of its design size, so a 100% browser zoom looks like the
+   90% view. Change the number to resize everything at once (1 = full size). */
+:root { --ui-zoom: 0.9; }
+html { zoom: var(--ui-zoom); }
+
 /* ================= Base helpers ================= */
 h1, h2, h3 { text-wrap: balance; }
 
@@ -18,17 +24,17 @@ main:focus { outline: none; }
 
 /* ================= Page frame ================= */
 /* Navy navigation on the left, everything else on the right */
-.app { min-height: 100vh; display: grid; grid-template-columns: 250px minmax(0, 1fr); align-items: start; }
+.app { min-height: calc(100vh / var(--ui-zoom)); display: grid; grid-template-columns: 250px minmax(0, 1fr); align-items: start; }
 .app-main { display: flex; flex-direction: column; min-width: 0; }
 
 .page {
   width: 100%;
   max-width: 1440px;
   margin: 0 auto;
-  padding: 20px 32px 40px;
+  padding: 16px 32px 32px;
   display: flex;
   flex-direction: column;
-  gap: 20px;
+  gap: 16px;
 }
 
 .muted { color: var(--muted); }
@@ -36,30 +42,37 @@ main:focus { outline: none; }
 
 /* ================= Top bar ================= */
 .app-header {
+  position: relative;
   display: flex;
   flex-wrap: wrap;
   justify-content: space-between;
-  align-items: center;
-  gap: 16px 28px;
-  padding: 30px 32px 6px;
+  align-items: center;                     /* title block and replay bar line up vertically */
+  gap: 10px 28px;
+  margin: 0;
+  padding: 18px 32px 16px;
+  /* full-width band so it reads as a header, not as part of the page */
+  background: linear-gradient(180deg, var(--surface) 0%, #eaf0f6 100%);
+  border-bottom: 1px solid var(--border-strong);
+  box-shadow: 0 6px 18px rgba(14, 27, 44, 0.06);
 }
-.header-titles { flex: 1 1 320px; min-width: 0; }
+.header-titles { flex: 1 1 auto; min-width: 0; }
 .eyebrow {
-  font-size: 0.72rem;
-  font-weight: 700;
-  letter-spacing: 0.1em;
+  margin-bottom: 6px;
+  font-size: 0.68rem;
+  font-weight: 600;
+  letter-spacing: 0.12em;
   text-transform: uppercase;
   color: var(--accent);
 }
-.eyebrow span { color: var(--border-strong); margin: 0 4px; }
-.header-title { margin: 4px 0 0; font-size: 1.65rem; font-weight: 800; letter-spacing: -0.025em; line-height: 1.2; }
-.header-desc { margin: 4px 0 0; color: var(--muted); font-size: 0.95rem; max-width: 62ch; }
+.eyebrow span { color: var(--border-strong); margin: 0 6px; font-weight: 400; }
+.header-title { margin: 0; font-size: 1.65rem; font-weight: 800; letter-spacing: -0.025em; line-height: 1.2; }
+.header-desc { order: 3; flex: 1 1 100%; margin: 0; color: var(--muted); font-size: 0.95rem; }
 .header-tools { flex: 0 1 auto; min-width: 0; display: flex; justify-content: flex-end; }
 
 /* ================= Navigation sidebar: floating navy card ================= */
 .nav-sidebar {
   position: sticky; top: 14px;       /* stays in place if the page scrolls */
-  height: calc(100vh - 28px);
+  height: calc(100vh / var(--ui-zoom) - 28px);
   margin: 14px 0 14px 14px;
   overflow-y: auto;
   display: flex; flex-direction: column; gap: 6px;
@@ -137,8 +150,8 @@ main:focus { outline: none; }
 /* ================= Disclaimer (required) ================= */
 .disclaimer {
   display: flex; align-items: center; gap: 12px;
-  margin: 18px 32px 0;
-  padding: 10px 16px;
+  margin: 14px 32px 0;
+  padding: 8px 16px;
   background: #fff8e9;
   color: #7a4505;
   border: 1px solid #f5ddb0;
@@ -157,7 +170,7 @@ main:focus { outline: none; }
 }
 .disclaimer-text { flex: 1; }
 
-/* "Data and safety details →": looks like a link, opens Data and safety */
+/* "Data and safety details â†’": looks like a link, opens Data and safety */
 .disclaimer-link {
   padding: 0;
   background: none; border: none;
@@ -291,9 +304,9 @@ main:focus { outline: none; }
 .title-row p { margin: 0; }
 
 /* ================= Ward: count tiles ================= */
-.count-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+.count-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
 .count-tile {
-  padding: 18px 20px;
+  padding: 12px 16px 13px;
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--radius);
@@ -301,7 +314,7 @@ main:focus { outline: none; }
 }
 .count-top { display: flex; align-items: center; gap: 10px; }
 .count-icon {
-  width: 34px; height: 34px; flex: none;
+  width: 26px; height: 26px; flex: none;
   display: grid; place-items: center;
   border-radius: 10px;
   background: var(--accent-soft);
@@ -311,22 +324,22 @@ main:focus { outline: none; }
 .count-icon.level-icon { background: var(--level-bg); }
 .count-icon.level-icon span { width: 10px; height: 10px; border-radius: 50%; background: var(--level-solid); }
 .count-label { font-size: 0.9rem; font-weight: 700; color: var(--text-2); }
-.count-value { margin-top: 10px; font-size: 2.3rem; font-weight: 800; line-height: 1.05; letter-spacing: -0.03em; }
+.count-value { margin-top: 6px; font-size: 1.9rem; font-weight: 800; line-height: 1.05; letter-spacing: -0.03em; }
 .count-tile.level-urgent .count-value, .count-tile.level-high .count-value, .count-tile.level-elevated .count-value { color: var(--text-muted, #a3adbb); }
 .count-tile.active .count-value { color: var(--level-fg); }
-.count-note { margin-top: 4px; font-size: 0.85rem; color: var(--muted); }
+.count-note { margin-top: 2px; font-size: 0.85rem; color: var(--muted); }
 
 /* ================= Ward: bed tiles ================= */
 /* The beds sit straight on the page (no card around the cards) */
-.beds-section { display: flex; flex-direction: column; gap: 14px; }
+.beds-section { display: flex; flex-direction: column; gap: 10px; }
 .beds-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; flex-wrap: wrap; padding: 4px 2px 0; }
 .beds-head h2 { margin: 0; font-size: 1.06rem; font-weight: 700; letter-spacing: -0.01em; }
 .bed-tile { box-shadow: var(--shadow); }
-.bed-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
+.bed-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
 .bed-tile {
   position: relative;
-  display: flex; flex-direction: column; gap: 12px;
-  padding: 18px 18px 14px 22px;
+  display: flex; flex-direction: column; gap: 6px;
+  padding: 11px 13px 10px 18px;
   text-align: left;
   color: var(--text);
   background: var(--surface);
@@ -350,17 +363,19 @@ main:focus { outline: none; }
   transform: translateY(-1px);
 }
 .bed-tile:focus-visible { box-shadow: 0 0 0 3px var(--accent-soft), var(--shadow-hover); }
-.bed-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 2px; }
-.bed-id { font-size: 1.12rem; font-weight: 800; letter-spacing: -0.01em; }
-.bed-meta { font-size: 0.85rem; color: var(--muted); }
-.bed-figure { display: flex; flex-direction: column; gap: 0; min-height: 52px; }
-.bed-value { font-size: 1.7rem; font-weight: 800; letter-spacing: -0.02em; line-height: 1.1; }
-.bed-caption { font-size: 0.85rem; color: var(--text-2); }
+.bed-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 0; }
+.bed-id { font-size: 1.05rem; font-weight: 800; letter-spacing: -0.01em; }
+.bed-meta { font-size: 0.8rem; color: var(--muted); }
+.bed-figure { display: flex; flex-direction: column; gap: 0; }
+.bed-value { font-size: 1.5rem; font-weight: 800; letter-spacing: -0.02em; line-height: 1.1; }
+.bed-caption { font-size: 0.8rem; color: var(--text-2); }
 .bed-foot {
   display: flex; justify-content: space-between; align-items: center; gap: 8px;
-  padding-top: 10px;
+  margin-top: auto;                 /* pinned to the bottom of the tile */
+  padding-top: 6px;
+  min-height: calc(2 * 1.3em + 6px); /* always room for two lines, so tiles stay the same size as the text changes */
   border-top: 1px solid var(--border);
-  font-size: 0.83rem; color: var(--muted);
+  font-size: 0.78rem; line-height: 1.3; color: var(--muted);
 }
 .bed-open { color: var(--accent); font-weight: 700; opacity: 0; transition: opacity 0.15s; white-space: nowrap; }
 .bed-tile:hover .bed-open, .bed-tile:focus-visible .bed-open { opacity: 1; }
@@ -382,11 +397,22 @@ main:focus { outline: none; }
 /* ================= Patient Review ================= */
 .patient-main { display: flex; flex-direction: column; gap: 20px; min-width: 0; }
 
-/* Previous / Next, right-aligned above the patient card */
-.review-nav { display: flex; justify-content: flex-end; align-items: center; gap: 10px; margin-bottom: -8px; }
+/* Previous / Next, inside the patient card on the right */
+.review-nav { display: flex; align-items: center; gap: 10px; flex-shrink: 0; margin-left: auto; }
+
+/* Prev and Next joined into one control with a thin divider between them */
+.pager-group { display: inline-flex; }
+.pager-group .btn { border-radius: 0; box-shadow: none; }
+.pager-group .btn:first-child { border-radius: 8px 0 0 8px; }
+.pager-group .btn:last-child { border-radius: 0 8px 8px 0; margin-left: -1px; }
+.pager-group .btn:hover:not(:disabled) { position: relative; z-index: 1; }
+.pager-group .btn:focus-visible { position: relative; z-index: 2; }
 
 /* Patient card: name on top, facts underneath, colored edge = current level */
-.patient-card { position: relative; overflow: hidden; padding: 20px 26px 20px 30px; }
+.patient-card {
+  position: relative; overflow: hidden; padding: 20px 26px 20px 30px;
+  display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 14px 20px;
+}
 .patient-card::before {
   content: "";
   position: absolute; left: 0; top: 0; bottom: 0;
@@ -401,14 +427,21 @@ main:focus { outline: none; }
 }
 .patient-facts span:not(:last-child)::after { content: ""; display: inline-block; width: 4px; height: 4px; margin: 0 14px 3px; border-radius: 50%; background: var(--border-strong); }
 
-/* Three cards side by side; each grows to fit its content (no inner scroll) */
-.card-row {
+/* Patient Review: horizons card (1/3) with the risk chart beside it (2/3), same height;
+   then the reasons and summary cards side by side */
+.review-top {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+  gap: 20px;
+  align-items: stretch;                 /* the chart card is as tall as the horizons card */
+}
+.review-bottom {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 20px;
   align-items: stretch;
 }
-.snapshot-wait { grid-column: span 2; display: flex; flex-direction: column; justify-content: center; align-items: flex-start; }
+.snapshot-wait { grid-column: 1 / -1; display: flex; flex-direction: column; justify-content: center; align-items: flex-start; }
 .snapshot-wait p { margin: 12px 0 18px; line-height: 1.65; max-width: 52ch; }
 
 /* Risk by prediction window: one block per window, stacked */
@@ -455,7 +488,9 @@ main:focus { outline: none; }
 .legend-line { display: inline-block; width: 18px; margin-right: 6px; border-top: 2px solid var(--accent); vertical-align: middle; }
 .legend-line.cutoff { border-top: 2px dashed #8d98a8; }
 
-.risk-chart { position: relative; }                   /* holds the tooltip */
+.risk-panel { display: flex; flex-direction: column; }
+.risk-chart { position: relative; flex: 1 1 auto; min-height: 260px; }   /* holds the tooltip; grows with the card */
+.risk-chart .chart { position: absolute; inset: 0; width: 100%; height: 100%; }  /* drawn over the area, so it never pushes the card taller */
 
 /* One line per prediction window: different color AND dash, so it reads without color */
 .risk-line { fill: none; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
@@ -546,15 +581,7 @@ main:focus { outline: none; }
 .replay-label { font-size: 0.8rem; font-weight: 600; color: var(--muted); }
 .replay-hour { font-size: 1.25rem; font-weight: 800; min-width: 3ch; font-variant-numeric: tabular-nums; letter-spacing: -0.02em; }
 .replay-of { font-size: 0.85rem; color: var(--muted); font-variant-numeric: tabular-nums; }
-.replay-slider { flex: 1; min-width: 120px; width: 200px; accent-color: var(--accent); }
-.replay-speed {
-  padding: 7px 8px;
-  border: 1px solid var(--border);
-  border-radius: 10px;
-  background-color: var(--surface);
-  color: var(--text);
-  font-size: 0.88rem;
-}
+.replay-slider { flex: 1; min-width: 100px; width: 160px; accent-color: var(--accent); }
 
 /* ================= Tables (Alerts, Track Record) ================= */
 .data-table { width: 100%; border-collapse: collapse; font-size: 0.94rem; }
@@ -634,20 +661,20 @@ main:focus { outline: none; }
    top on phone-size screens. */
 @media (max-width: 1280px) {
   .app { grid-template-columns: 226px minmax(0, 1fr); }
-  .header-tools { flex-basis: 100%; justify-content: flex-start; }
   .bed-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .card-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .card-row > :first-child { grid-column: span 2; }
-  .card-row > :first-child .horizon-row { flex-direction: row; }
-  .card-row > :first-child .horizon-row > * { flex: 1; }
+  .review-top { grid-template-columns: 1fr; }
+  .review-top > :first-child .horizon-row { flex-direction: row; }
+  .review-top > :first-child .horizon-row > * { flex: 1; }
+  .risk-chart { min-height: 300px; }
 }
 @media (max-width: 1000px) {
+  .header-tools { flex-basis: 100%; justify-content: flex-start; }   /* bar drops under the description */
   .page { padding: 18px 22px 32px; }
-  .app-header { padding: 26px 22px 6px; }
+  .app-header { padding: 20px 22px 18px; }
   .disclaimer { margin: 14px 22px 0; }
-  .card-row { grid-template-columns: 1fr; }
-  .card-row > :first-child, .snapshot-wait { grid-column: auto; }
-  .card-row > :first-child .horizon-row { flex-direction: column; }
+  .review-bottom { grid-template-columns: 1fr; }
+  .snapshot-wait { grid-column: auto; }
+  .review-top > :first-child .horizon-row { flex-direction: column; }
   .count-row { grid-template-columns: repeat(2, 1fr); }
   .stat-row { grid-template-columns: 1fr; }
   .safety-grid { grid-template-columns: 1fr; }

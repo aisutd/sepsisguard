@@ -1,7 +1,8 @@
-import { REPLAY_START, SPEEDS } from "../replay";
+import { REPLAY_START } from "../replay";
 
 // Replay controls in the top bar: Play/Pause, the ICU hour readout, an hour
-// slider, speed, "Next Alert" and Reset. They control the one shared
+// slider, "Next Alert" and Reset. Speed is fixed at the default (4x, set in
+// replay.js), so there is no speed dropdown. They control the one shared
 // clock (useReplayClock in replay.js), so the Ward, Patient Review and Alerts
 // all move together.
 // Props: clock (from useReplayClock), nextAlert (hour or null).
@@ -52,15 +53,6 @@ function ReplayBar({ clock, nextAlert }) {
         onChange={(e) => clock.goTo(Number(e.target.value))}
         aria-label="ICU hour"
       />
-
-      <select
-        className="replay-speed"
-        value={clock.speed}
-        onChange={(e) => clock.setSpeed(Number(e.target.value))}
-        aria-label="Replay speed"
-      >
-        {SPEEDS.map((s) => <option key={s} value={s}>{s}× speed</option>)}
-      </select>
 
       <button className="btn btn-ghost" disabled={nextAlert === null} onClick={() => clock.goTo(nextAlert)}>
         Next Alert

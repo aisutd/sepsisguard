@@ -1,4 +1,3 @@
-import AlertBadge from "./AlertBadge";
 import { levelClass, meterFill, thresholdText } from "../alertLevels";
 import { SCORES_NOTE } from "../disclaimers";
 
@@ -11,11 +10,13 @@ import { SCORES_NOTE } from "../disclaimers";
 // threshold ("3.6× its alert threshold" = score ÷ cutoff), because the raw
 // decimals mean little on their own. The decimals stay as small print.
 // Scores are relative risk, so they're never shown as percentages.
-// Above the threshold, the badge names the level that horizon would trigger.
+// Each model is a vote. Below its threshold the card is green. Above its threshold the
+// card takes the patient's overall level color (yellow, orange or red), where the overall
+// level is how many of the three models agree.
 const HORIZONS = [
-  { key: "6h", label: "Within 6 hours", level: "Urgent" },
-  { key: "12h", label: "Within 12 hours", level: "High risk" },
-  { key: "24h", label: "Within 24 hours", level: "Elevated risk" },
+  { key: "6h", label: "6-hour model" },
+  { key: "12h", label: "12-hour model" },
+  { key: "24h", label: "24-hour model" },
 ];
 
 
@@ -39,7 +40,7 @@ function RiskScore({ scores, alert }) {
       </div>
 
       <div className="horizon-row">
-        {HORIZONS.map(({ key, label, level }) => {
+        {HORIZONS.map(({ key, label }) => {
           const score = scores.at_snapshot[key];
           const cutoff = alert?.cutoffs?.[key];
           // How many times its threshold the score is (1 = at the threshold)
@@ -47,10 +48,10 @@ function RiskScore({ scores, alert }) {
           const above = ratio !== null && ratio >= 1;
 
           return (
-            <div key={key} className={`horizon-card${above ? ` level-${levelClass(level)}` : ""}`}>
+            <div key={key} className={`horizon-card level-${above ? levelClass(alert?.level) : "none"}`}>
               <div className="horizon-top">
                 <span className="horizon-label">{label}</span>
-                {above ? <AlertBadge level={level} /> : <span className="badge badge-none">Below</span>}
+                <span className={`badge badge-${above ? levelClass(alert?.level) : "none"}`}>{above ? "Above threshold" : "Below"}</span>
               </div>
               {/* Bar: the tick at 25% is the threshold (1×); a full bar is 4× */}
               <div className="meter horizon-meter" aria-hidden="true">
