@@ -53,6 +53,10 @@ HORIZONS = ["6h", "12h", "24h"]
 ALERT_LEVELS = {"6h": "Urgent", "12h": "High risk", "24h": "Elevated risk"}
 NO_ALERT = "No alert"
 
+# Tiers by agreement: how many of the three models are over their own cutoff.
+LEVEL_BY_COUNT = {0: NO_ALERT, 1: "Elevated risk", 2: "High risk", 3: "Urgent"}
+
+
 SCORE_NOTE = ("Relative risk for ranking patients, not probabilities. "
               "Do not display as percentages.")
 OUTCOME_NOTE = "Demo only: a real ICU would not know the outcome yet."
@@ -79,12 +83,37 @@ def load_cutoffs():
 
 def alert_level(scores, cutoffs):
     """Apply the alert rule to one set of scores ({"6h": ..., "12h": ..., "24h": ...}).
-    Returns (level, the horizon that triggered it or None)."""
-    for horizon in HORIZONS:
-        score = scores.get(horizon)
-        if score is not None and score >= cutoffs[horizon]:
-            return ALERT_LEVELS[horizon], horizon
-    return NO_ALERT, None
+    The level is how many of the three models are at or above their own cutoff:
+    3 = Urgent, 2 = High risk, 1 = Elevated risk, 0 = No alert.
+    Returns (level, the list of horizons that are at or above their cutoff)."""
+    over = [h for h in HORIZONS
+            if scores.get(h) is not None and scores[h] >= cutoffs[h]]
+    return LEVEL_BY_COUNT[len(over)], over
+
+
+# A level change has to last this many hours in a row before it is shown, so a
+# one-hour blip does not flip the screen. The first alert is never delayed.
+# Display only: the models, cutoffs and Track Record numbers are not touched.
+CONFIRM_HOURS = 2
+
+
+def confirm_levels(levels, confirm_hours=CONFIRM_HOURS):
+    """Smooth a list of per-hour alert levels. Going from No alert to any alert
+    shows immediately. Any other change shows only after it has lasted
+    confirm_hours hours in a row."""
+    shown, current, candidate, count = [], NO_ALERT, None, 0
+    for level in levels:
+        if level == current:
+            candidate, count = None, 0
+        elif current == NO_ALERT:
+            current, candidate, count = level, None, 0
+        else:
+            count = count + 1 if level == candidate else 1
+            candidate = level
+            if count >= confirm_hours:
+                current, candidate, count = level, None, 0
+        shown.append(current)
+    return shown
 
 
 def find_at_snapshot(pattern, patient_id, snapshot_hour):
@@ -211,8 +240,8 @@ def patient_detail(patient_id: str):
     else:
         level, triggered_by = alert_level(score_row["scores"], cutoffs)
         alert = {"level": level, "triggered_by": triggered_by, "cutoffs": cutoffs,
-                 "rule": "6h at or above its cutoff = Urgent, else 12h = High risk, "
-                         "else 24h = Elevated risk, else No alert"}
+                 "rule": "3 of 3 models at their cutoff = Urgent, 2 of 3 = High risk, "
+                         "1 of 3 = Elevated risk, none = No alert"}
 
     # Scores at the snapshot, plus hour-by-hour history for trend lines.
     # Only hours up to the snapshot are included, so the screen never shows the future.
@@ -220,11 +249,14 @@ def patient_detail(patient_id: str):
         scores = {"available": False, "message": "Scores not available: missing from demo_scores.json."}
     else:
         history = []
-        for hour in score_row.get("history", []):
-            if hour["icu_hour"] > snapshot:
-                continue
+        hours = [h for h in score_row.get("history", []) if h["icu_hour"] <= snapshot]
+        if cutoffs:
+            levels = confirm_levels([alert_level(h, cutoffs)[0] for h in hours])
+        else:
+            levels = ["not available"] * len(hours)
+        for hour, level in zip(hours, levels):
             entry = dict(hour)
-            entry["alert_level"] = alert_level(hour, cutoffs)[0] if cutoffs else "not available"
+            entry["alert_level"] = level
             history.append(entry)
         scores = {"available": True, "note": SCORE_NOTE,
                   "at_snapshot": score_row["scores"], "history": history}

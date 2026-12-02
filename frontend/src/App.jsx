@@ -191,8 +191,20 @@ function App() {
 
       body = (
         <>
-          <div className="card-row">
+          {/* Top row: horizons on the left, the risk chart beside it. The chart stretches to
+              the same height as the horizons card. */}
+          <div className="review-top">
             <RiskScore scores={scoresNow} alert={detail.alert} />
+            {/* Onset and "no sepsis" notes appear only once the clock passes them */}
+            <RiskHistoryChart scores={detail.scores} alert={detail.alert} hour={clock.hour}
+                              onsetHour={detail.sepsis_onset_hour ?? null}
+                              stayEnd={detail.total_icu_hours}
+                              noSepsis={detail.outcome?.developed_sepsis === false}
+                              onHowToRead={() => setShowHowTo(true)}/>
+          </div>
+
+          {/* Bottom row: the reasons and the summary, two cards side by side */}
+          <div className="review-bottom">
             {atSnapshot ? (
               <>
                 <ShapChart reasons={detail.reasons} />
@@ -209,40 +221,18 @@ function App() {
               </section>
             )}
           </div>
-
-          {/* Onset and "no sepsis" notes appear only once the clock passes them */}
-          <RiskHistoryChart scores={detail.scores} alert={detail.alert} hour={clock.hour}
-                            onsetHour={detail.sepsis_onset_hour ?? null}
-                            stayEnd={detail.total_icu_hours}
-                            noSepsis={detail.outcome?.developed_sepsis === false}
-                            onHowToRead={() => setShowHowTo(true)}/>
         </>
       );
     }
 
     // Patient Review, top to bottom:
-    //   1. Previous / Next, then the patient card (Patient N, ID, site, hour,
-    //      missing measurements). The left navigation leads back to the Ward.
-    //   2. three cards (horizons, reasons, summary), so the reasons and
-    //      summary are on screen without scrolling
-    //   3. the risk chart across the full width
+    //   1. the patient card (Patient N, ID, site, hour, missing measurements)
+    //      with Previous / Next on its right. The left navigation leads back to the Ward.
+    //   2. the horizons card with the risk chart beside it (same height)
+    //   3. the reasons and the summary, two cards side by side
     // Cards grow to fit their content; nothing scrolls inside a card.
     content = (
       <div className="patient-main">
-        <div className="review-nav">
-          {/* Position in the bed order, e.g. "3 of 8" */}
-          {index !== -1 && (
-            <span className="muted">{index + 1} of {patients.length}</span>
-          )}
-          <button className="btn" disabled={index <= 0} onClick={() => goTo(-1)}
-                  aria-label="Previous patient">
-            ‹ Prev
-          </button>
-          <button className="btn" disabled={index === -1 || index >= patients.length - 1}
-                  onClick={() => goTo(1)} aria-label="Next patient">
-            Next ›
-          </button>
-        </div>
         <section className={`panel patient-card level-${levelClass(now.level)}`}>
           {/* Card needs the patient's data; until then just show the ID */}
           {detail ? (
@@ -251,6 +241,23 @@ function App() {
           ) : (
             <h2 className="patient-name">{selectedId}</h2>
           )}
+          {/* Previous / Next live inside the card, on the right.
+              Position in the bed order, e.g. "3 of 8" */}
+          <div className="review-nav">
+            {index !== -1 && (
+              <span className="muted">{index + 1} of {patients.length}</span>
+            )}
+            <div className="pager-group">
+              <button className="btn btn-small" disabled={index <= 0} onClick={() => goTo(-1)}
+                      aria-label="Previous patient" title="Previous patient">
+                ‹ Prev
+              </button>
+              <button className="btn btn-small" disabled={index === -1 || index >= patients.length - 1}
+                      onClick={() => goTo(1)} aria-label="Next patient" title="Next patient">
+                Next ›
+              </button>
+            </div>
+          </div>
         </section>
         {body}
       </div>

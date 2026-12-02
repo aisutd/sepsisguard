@@ -9,9 +9,9 @@ import AlertBadge from "./AlertBadge";
 //            small print, because the decimals mean little on their own.
 //   onClose  called by ✕, "Got it" or a click outside the box
 const RULE = [
-  { key: "6h", label: "6-hour", level: "Urgent" },
-  { key: "12h", label: "12-hour", level: "High risk" },
-  { key: "24h", label: "24-hour", level: "Elevated risk" },
+  { level: "Urgent", text: "All 3 models at their thresholds" },
+  { level: "High risk", text: "2 of the 3 models at their thresholds" },
+  { level: "Elevated risk", text: "1 of the 3 models at its threshold" },
 ];
 
 function HowToRead({ cutoffs, onClose }) {
@@ -46,19 +46,21 @@ function HowToRead({ cutoffs, onClose }) {
           score that sets off an alert.
         </p>
         <p>
-          <strong>Level:</strong> the 6-hour, then 12-hour, then 24-hour score is checked.
-          The first one at its threshold sets the level.
+          <strong>Level:</strong> counts how many of the three models (6-hour, 12-hour,
+          24-hour) are at their alert threshold.
         </p>
 
-        {RULE.map(({ key, label, level }) => (
-          <div key={key} className="modal-row">
+        {RULE.map(({ level, text }) => (
+          <div key={level} className="modal-row">
             <AlertBadge level={level} />
-            <span className="small">
-              {label} score at its threshold{" "}
-              <span className="muted mono">({cutoffs ? cutoffs[key].toFixed(4) : "…"})</span>
-            </span>
+            <span className="small">{text}</span>
           </div>
         ))}
+        {cutoffs && (
+          <p className="small muted mono">
+            Thresholds: 6-hour {cutoffs["6h"].toFixed(4)} · 12-hour {cutoffs["12h"].toFixed(4)} · 24-hour {cutoffs["24h"].toFixed(4)}
+          </p>
+        )}
 
         <p>
           <strong>Scores</strong> show how high a patient ranks, not the chance of getting
