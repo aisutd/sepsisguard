@@ -191,8 +191,20 @@ function App() {
 
       body = (
         <>
+          {/* Chart and the three windows side by side, so they're read together */}
+          <div className="risk-row">
+            {/* Onset and "no sepsis" notes appear only once the clock passes them */}
+            <RiskHistoryChart scores={detail.scores} alert={detail.alert} hour={clock.hour}
+                              onsetHour={detail.sepsis_onset_hour ?? null}
+                              stayEnd={detail.total_icu_hours}
+                              noSepsis={detail.outcome?.developed_sepsis === false}
+                              onHowToRead={() => setShowHowTo(true)}/>
+            <RiskScore scores={scoresNow} alert={detail.alert}
+                       hour={Math.min(clock.hour, snap)} />
+          </div>
+
+          {/* Reasons and summary underneath */}
           <div className="card-row">
-            <RiskScore scores={scoresNow} alert={detail.alert} />
             {atSnapshot ? (
               <>
                 <ShapChart reasons={detail.reasons} />
@@ -209,48 +221,29 @@ function App() {
               </section>
             )}
           </div>
-
-          {/* Onset and "no sepsis" notes appear only once the clock passes them */}
-          <RiskHistoryChart scores={detail.scores} alert={detail.alert} hour={clock.hour}
-                            onsetHour={detail.sepsis_onset_hour ?? null}
-                            stayEnd={detail.total_icu_hours}
-                            noSepsis={detail.outcome?.developed_sepsis === false}
-                            onHowToRead={() => setShowHowTo(true)}/>
         </>
       );
     }
 
     // Patient Review, top to bottom:
-    //   1. Previous / Next, then the patient card (Patient N, ID, site, hour,
-    //      missing measurements). The left navigation leads back to the Ward.
-    //   2. three cards (horizons, reasons, summary), so the reasons and
-    //      summary are on screen without scrolling
-    //   3. the risk chart across the full width
+    //   1. patient card: Patient N, ID, site, hour, missing measurements, the
+    //      alert level, and Prev / Next (the left navigation leads to the Ward)
+    //   2. the risk chart with the three windows beside it (read together)
+    //   3. reasons and summary
     // Cards grow to fit their content; nothing scrolls inside a card.
     content = (
       <div className="patient-main">
-        <div className="review-nav">
-          {/* Position in the bed order, e.g. "3 of 8" */}
-          {index !== -1 && (
-            <span className="muted">{index + 1} of {patients.length}</span>
-          )}
-          <button className="btn" disabled={index <= 0} onClick={() => goTo(-1)}
-                  aria-label="Previous patient">
-            ‹ Prev
-          </button>
-          <button className="btn" disabled={index === -1 || index >= patients.length - 1}
-                  onClick={() => goTo(1)} aria-label="Next patient">
-            Next ›
-          </button>
-        </div>
         <section className={`panel patient-card level-${levelClass(now.level)}`}>
-          {/* Card needs the patient's data; until then just show the ID */}
-          {detail ? (
-            <PatientHeader detail={detail} number={index + 1}
-                           hour={Math.min(clock.hour, detail.snapshot_icu_hour)} />
-          ) : (
-            <h2 className="patient-name">{selectedId}</h2>
-          )}
+          <PatientHeader
+            detail={detail}
+            patientId={selectedId}
+            number={index + 1}
+            total={patients.length}
+            hour={detail ? Math.min(clock.hour, detail.snapshot_icu_hour) : null}
+            level={now.level}
+            onPrev={index > 0 ? () => goTo(-1) : null}
+            onNext={index !== -1 && index < patients.length - 1 ? () => goTo(1) : null}
+          />
         </section>
         {body}
       </div>
