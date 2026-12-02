@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import AlertBadge from "./AlertBadge";
 import { REPLAY_START, isAlert } from "../replay";
 import { ONSET_NOTE } from "../disclaimers";
@@ -30,9 +30,10 @@ const HORIZONS = [
 // Ribbon color class for each level (App.css)
 const LEVEL_FILL = { "Urgent": "urgent", "High risk": "high", "Elevated risk": "elevated" };
 
-// Drawing area in SVG units. The SVG stretches to the panel's width.
-const W = 1000;
-const H = 200;
+// Drawing area. The width follows the panel (measured below), so 1 SVG unit
+// = 1 screen pixel and the text stays the same readable size at any width.
+const DEFAULT_W = 760;
+const H = 280;
 const PAD = { left: 48, right: 52, top: 40 };  // right leaves room for the end labels  // top leaves room for 2 rows of marker labels
 const PLOT_BOTTOM = H - 46;                     // bottom of the lines area
 const RIBBON_Y = PLOT_BOTTOM + 8;               // level ribbon under the lines
@@ -41,6 +42,18 @@ const AXIS_Y = H - 8;                           // x axis labels
 
 function RiskHistoryChart({ scores, alert, hour, onsetHour = null, stayEnd = null, noSepsis = false, onHowToRead }) {
   const [hoverHour, setHoverHour] = useState(null);
+
+  // Measure the chart's width and redraw at that size when the window resizes
+  const [W, setW] = useState(DEFAULT_W);
+  const observer = useRef(null);
+  const measure = useCallback((node) => {
+    observer.current?.disconnect();
+    if (!node) return;
+    observer.current = new ResizeObserver(([entry]) => {
+      setW(Math.max(320, Math.round(entry.contentRect.width)));
+    });
+    observer.current.observe(node);
+  }, []);
 
   const title = "Risk Over This Patient’s Stay";
   const history = scores?.available ? scores.history : [];
@@ -79,9 +92,13 @@ function RiskHistoryChart({ scores, alert, hour, onsetHour = null, stayEnd = nul
   const hovered = visible.find((h) => h.icu_hour === hoverHour) ?? null;
 
   // Labels near the right edge are written leftwards so they stay inside the chart
-  const nearRight = (x) => x > W * 0.7;
-  const labelX = (x) => (nearRight(x) ? x - 6 : x + 6);
-  const labelAnchor = (x) => (nearRight(x) ? "end" : "start");
+  // A marker label is written to the right of its line, or to the left when it
+  // wouldn't fit before the chart's edge (width estimated at ~7.5px a letter)
+  const fitsRight = (x, text) => x + 6 + text.length * 7.5 <= W - 4;
+  const labelX = (x, text) => (fitsRight(x, text) ? x + 6 : x - 6);
+  const labelAnchor = (x, text) => (fitsRight(x, text) ? "start" : "end");
+  const alertLabel = `First alert · hour ${firstAlert}`;
+  const onsetLabel = `Sepsis onset (recorded in dataset) · hour ${onsetHour}`;
   const plural = (n) => `${n} hour${n === 1 ? "" : "s"}`;
 
   // Mouse position → nearest ICU hour (for the tooltip)
@@ -111,23 +128,15 @@ function RiskHistoryChart({ scores, alert, hour, onsetHour = null, stayEnd = nul
     <section className="panel">
       <div className="panel-head">
         <h2>{title}</h2>
+        {/* The window cards beside the chart are its legend (same line styles) */}
         <div className="legend small">
-          {HORIZONS.map(({ key, name, cls }) => (
-            <span key={key}>
-              <svg width="24" height="8" aria-hidden="true">
-                <line className={`risk-line ${cls}`} x1="0" x2="24" y1="4" y2="4" />
-              </svg>{" "}
-              {name}
-            </span>
-
-          ))}
-          <span><span className="legend-line cutoff" />1× alert threshold</span>
+          <span>Line styles match the window cards</span>
+          <span><span className="legend-line cutoff" />1× threshold</span>
           <button className="link-btn" onClick={onHowToRead}>How to Read This</button>
-
         </div>
       </div>
 
-      <div className="risk-chart">
+      <div className="risk-chart" ref={measure}>
         <svg viewBox={`0 0 ${W} ${H}`} className="chart" role="img"
              aria-label={`Risk from ICU hour ${xMin} to ${Math.min(hour, xMax)}, each score divided by its cutoff`}
              onMouseMove={handleMove} onMouseLeave={() => setHoverHour(null)}>
@@ -190,7 +199,7 @@ function RiskHistoryChart({ scores, alert, hour, onsetHour = null, stayEnd = nul
             <g className="marker-alert">
               <line x1={sx(firstAlert)} x2={sx(firstAlert)} y1={4} y2={RIBBON_Y + RIBBON_H} />
               <circle cx={sx(firstAlert)} cy={sy(1)} r="4" />
-              <text x={labelX(sx(firstAlert))} y={12} textAnchor={labelAnchor(sx(firstAlert))}>
+              <text x={labelX(sx(firstAlert), alertLabel)} y={12} textAnchor={labelAnchor(sx(firstAlert), alertLabel)}>
                 First alert · hour {firstAlert}
               </text>
             </g>
@@ -200,7 +209,7 @@ function RiskHistoryChart({ scores, alert, hour, onsetHour = null, stayEnd = nul
           {onsetShown && (
             <g className="marker-onset">
               <line x1={sx(onsetHour)} x2={sx(onsetHour)} y1={18} y2={RIBBON_Y + RIBBON_H} />
-              <text x={labelX(sx(onsetHour))} y={30} textAnchor={labelAnchor(sx(onsetHour))}>
+              <text x={labelX(sx(onsetHour), onsetLabel)} y={30} textAnchor={labelAnchor(sx(onsetHour), onsetLabel)}>
                 Sepsis onset (recorded in dataset) · hour {onsetHour}
               </text>
             </g>
